@@ -269,13 +269,17 @@ function renderDetail() {
 function bookmarksEditorHtml(bookmarks) {
     const items = bookmarks.map((bookmark) => `
         <div class="item-grid">
+            <div class="item-sort" aria-label="调整书签顺序">
+                <button class="icon-btn" data-action="move-bookmark" data-id="${bookmark.id}" data-direction="up" title="上移" aria-label="上移" type="button"><i class="ti ti-chevron-up"></i></button>
+                <button class="icon-btn" data-action="move-bookmark" data-id="${bookmark.id}" data-direction="down" title="下移" aria-label="下移" type="button"><i class="ti ti-chevron-down"></i></button>
+            </div>
             <input class="bm-title" data-id="${bookmark.id}" value="${escapeHtml(bookmark.title)}">
             <input class="bm-url" data-id="${bookmark.id}" value="${escapeHtml(bookmark.url)}">
             <textarea class="bm-desc" data-id="${bookmark.id}">${escapeHtml(bookmark.description || '')}</textarea>
-            <button class="btn small" data-action="save-bookmark" data-id="${bookmark.id}" type="button">保存</button>
-            <button class="icon-btn" data-action="move-bookmark" data-id="${bookmark.id}" data-direction="up" title="上移" type="button">↑</button>
-            <button class="icon-btn" data-action="move-bookmark" data-id="${bookmark.id}" data-direction="down" title="下移" type="button">↓</button>
-            <button class="btn small danger" data-action="delete-bookmark" data-id="${bookmark.id}" type="button">删除</button>
+            <div class="item-actions">
+                <button class="btn small" data-action="save-bookmark" data-id="${bookmark.id}" type="button"><i class="ti ti-device-floppy"></i> 保存</button>
+                <button class="btn small danger" data-action="delete-bookmark" data-id="${bookmark.id}" type="button"><i class="ti ti-trash"></i> 删除</button>
+            </div>
         </div>`).join('');
 
     const addForm = `

@@ -289,7 +289,7 @@ button, input, textarea {
 
 .item-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 2.2fr) auto auto auto auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 2.2fr) auto;
     gap: 8px;
     align-items: center;
     padding: 8px;
@@ -299,7 +299,19 @@ button, input, textarea {
 }
 
 .item-grid.desc-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 2.2fr) auto auto auto auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 2.2fr) auto;
+}
+
+.item-sort {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.item-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
 }
 
 .item-grid textarea {
@@ -537,6 +549,23 @@ button, input, textarea {
         grid-template-columns: 1fr 1fr;
     }
 
+    .item-grid,
+    .item-grid.desc-grid {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .item-sort {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+    }
+
+    .item-grid .bm-title,
+    .item-grid .bm-url,
+    .item-grid .bm-desc,
+    .item-actions {
+        grid-column: 2;
+    }
+
     .item-grid input,
     .item-grid textarea,
     .search-item-grid input {
@@ -550,6 +579,19 @@ button, input, textarea {
     .search-item-grid,
     .child-row {
         grid-template-columns: 1fr;
+    }
+
+    .item-sort {
+        grid-column: 1;
+        grid-row: auto;
+        flex-direction: row;
+    }
+
+    .item-grid .bm-title,
+    .item-grid .bm-url,
+    .item-grid .bm-desc,
+    .item-actions {
+        grid-column: 1;
     }
 
     .admin-header {
