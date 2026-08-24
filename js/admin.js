@@ -19,6 +19,21 @@ function escapeHtml(value) {
     }[char]));
 }
 
+function normalizeBookmarkUrl(value) {
+    const text = String(value ?? '').trim();
+    if (!text) return '';
+    try {
+        const url = new URL(text);
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+            if (!url.pathname.endsWith('/')) url.pathname += '/';
+            return url.toString();
+        }
+    } catch {
+        return text;
+    }
+    return text;
+}
+
 function toast(message, type = 'ok') {
     const el = $('#toast');
     el.textContent = message;
@@ -425,8 +440,9 @@ async function saveCategory() {
 
 async function createBookmark() {
     const title = $('#new-bm-title').value.trim();
-    const url = $('#new-bm-url').value.trim();
+    const url = normalizeBookmarkUrl($('#new-bm-url').value);
     const description = $('#new-bm-desc').value.trim();
+    $('#new-bm-url').value = url;
     if (!title || !url) {
         toast('标题和 URL 不能为空', 'error');
         return;
@@ -443,7 +459,8 @@ async function fetchBookmarkMeta() {
     const urlInput = $('#new-bm-url');
     const titleInput = $('#new-bm-title');
     const descriptionInput = $('#new-bm-desc');
-    const url = urlInput.value.trim();
+    const url = normalizeBookmarkUrl(urlInput.value);
+    urlInput.value = url;
     if (!url) {
         toast('请先输入 URL', 'error');
         urlInput.focus();
@@ -469,7 +486,7 @@ async function fetchBookmarkMeta() {
             descriptionInput.value = result.description;
             filled.push('描述');
         }
-        if (result.url && result.url !== url) urlInput.value = result.url;
+        if (result.url) urlInput.value = normalizeBookmarkUrl(result.url);
         toast(filled.length ? '已填充' + filled.join('和') : '网页信息已获取，已有内容未覆盖');
     } finally {
         button.disabled = false;
@@ -482,8 +499,10 @@ async function saveBookmark(id) {
     const bookmark = findBookmark(id);
     if (!bookmark) return;
     const title = $(`.bm-title[data-id="${id}"]`).value.trim();
-    const url = $(`.bm-url[data-id="${id}"]`).value.trim();
-    const description = $(`.bm-desc[data-id="${id}"]`).value.trim();
+    const urlInput = document.querySelector('.bm-url[data-id="' + id + '"]');
+    const url = normalizeBookmarkUrl(urlInput.value);
+    const description = document.querySelector('.bm-desc[data-id="' + id + '"]').value.trim();
+    urlInput.value = url;
     if (!title || !url) {
         toast('标题和 URL 不能为空', 'error');
         return;
@@ -700,6 +719,12 @@ document.addEventListener('click', (event) => {
     handleAction(action, Number(id), { direction, group: button.dataset.group }).catch((error) => {
         toast(error.message || '操作失败', 'error');
     });
+});
+
+document.addEventListener('focusout', (event) => {
+    if (event.target.matches('#new-bm-url, .bm-url')) {
+        event.target.value = normalizeBookmarkUrl(event.target.value);
+    }
 });
 
 
