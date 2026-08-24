@@ -13,6 +13,121 @@ import {
 } from '../../_shared/helpers.js';
 
 const PROTECTED_SLUGS = ['search', 'about'];
+const BOOKMARK_META_TIMEOUT = 8000;
+const BOOKMARK_META_MAX_BYTES = 512 * 1024;
+
+function decodeHtmlEntities(value) {
+  return value
+    .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (match, entity) => {
+      const lower = entity.toLowerCase();
+      if (lower === 'amp') return '&';
+      if (lower === 'lt') return '<';
+      if (lower === 'gt') return '>';
+      if (lower === 'quot') return '"';
+      if (lower === 'apos') return "'";
+      if (lower === 'nbsp') return ' ';
+      const code = lower.startsWith('#x')
+        ? Number.parseInt(lower.slice(2), 16)
+        : Number.parseInt(lower.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(Math.min(code, 0x10ffff)) : match;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getHtmlAttribute(tag, name) {
+  const pattern = new RegExp('\\b' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i');
+  const match = tag.match(pattern);
+  return match ? (match[1] ?? match[2] ?? match[3] ?? '') : '';
+}
+
+function extractHtmlMeta(html) {
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? decodeHtmlEntities(titleMatch[1].replace(/<[^>]+>/g, '')) : '';
+  let description = '';
+  let ogDescription = '';
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    const key = getHtmlAttribute(tag, 'name').toLowerCase() || getHtmlAttribute(tag, 'property').toLowerCase();
+    const content = decodeHtmlEntities(getHtmlAttribute(tag, 'content'));
+    if (!content) continue;
+    if (key === 'description' && !description) description = content;
+    if (key === 'og:description' && !ogDescription) ogDescription = content;
+  }
+  return {
+    title: title.slice(0, 300),
+    description: (description || ogDescription).slice(0, 1000)
+  };
+}
+
+async function readLimitedText(response) {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (total < BOOKMARK_META_MAX_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const remaining = BOOKMARK_META_MAX_BYTES - total;
+      const chunk = value.byteLength > remaining ? value.slice(0, remaining) : value;
+      chunks.push(chunk);
+      total += chunk.byteLength;
+      if (chunk.byteLength < value.byteLength) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+async function fetchBookmarkMeta(body) {
+  const rawUrl = asString(body.url);
+  let target;
+  try {
+    target = new URL(rawUrl);
+  } catch {
+    return json({ error: '请输入有效的网址' }, 400);
+  }
+  if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
+    return json({ error: '只支持不带账号信息的 HTTP/HTTPS 网址' }, 400);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), BOOKMARK_META_TIMEOUT);
+  try {
+    const response = await fetch(target.toString(), {
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'User-Agent': 'Wayne-Nav-Bookmark-Metadata/1.0'
+      },
+      redirect: 'follow',
+      signal: controller.signal
+    });
+    if (!response.ok) return json({ error: '网站返回 HTTP ' + response.status }, 502);
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType && !/(text\/html|application\/xhtml\+xml)/i.test(contentType)) {
+      return json({ error: '该网址不是 HTML 网页，无法读取标题和描述' }, 415);
+    }
+    const meta = extractHtmlMeta(await readLimitedText(response));
+    if (!meta.title && !meta.description) {
+      return json({ error: '网页中没有找到标题或描述' }, 422);
+    }
+    return json({ url: target.toString(), ...meta });
+  } catch (error) {
+    const message = error?.name === 'AbortError'
+      ? '网站响应超时，请稍后重试'
+      : '无法访问该网址，请检查地址或稍后重试';
+    return json({ error: message }, 502);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 async function createCategory(db, body) {
   const title = asString(body.title);
@@ -583,6 +698,9 @@ export async function onRequestGet({ request, env, params }) {
 export async function onRequestPost({ request, env, params }) {
   const route = (params.route || []).map(String);
   const body = (await readJson(request)) || {};
+  if (route.length === 1 && route[0] === 'bookmark-meta') {
+    return handleAuthorized(request, env, () => fetchBookmarkMeta(body));
+  }
   const handler = dispatchCollection(route, {
     createCategory: () => createCategory(env.DB, body),
     moveCategory: (id) => moveCategory(env.DB, id, body),

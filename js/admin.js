@@ -267,7 +267,7 @@ function bookmarksEditorHtml(bookmarks) {
         <div class="add-form">
             <div class="form-grid">
                 <div class="field"><label>新增书签标题</label><input id="new-bm-title" placeholder="标题"></div>
-                <div class="field span-2"><label>URL</label><input id="new-bm-url" placeholder="https://..."></div>
+                <div class="field span-2"><label>URL</label><div class="input-action"><input id="new-bm-url" placeholder="https://..."><button class="btn small" data-action="fetch-bookmark-meta" type="button"><i class="ti ti-sparkles"></i> 获取信息</button></div></div>
                 <div class="field span-3"><label>描述</label><input id="new-bm-desc" placeholder="描述（可留空）"></div>
             </div>
             <div class="actions"><button class="btn primary" data-action="create-bookmark" type="button"><i class="ti ti-plus"></i> 添加书签</button></div>
@@ -437,6 +437,45 @@ async function createBookmark() {
     });
     toast('书签已添加');
     await reload();
+}
+
+async function fetchBookmarkMeta() {
+    const urlInput = $('#new-bm-url');
+    const titleInput = $('#new-bm-title');
+    const descriptionInput = $('#new-bm-desc');
+    const url = urlInput.value.trim();
+    if (!url) {
+        toast('请先输入 URL', 'error');
+        urlInput.focus();
+        return;
+    }
+
+    const button = document.querySelector('[data-action="fetch-bookmark-meta"]');
+    button.disabled = true;
+    button.classList.add('loading');
+    const originalLabel = button.innerHTML;
+    button.innerHTML = '<i class="ti ti-loader-2"></i> 获取中';
+    try {
+        const result = await api('api/admin/bookmark-meta', {
+            method: 'POST',
+            body: JSON.stringify({ url })
+        });
+        const filled = [];
+        if (result.title && !titleInput.value.trim()) {
+            titleInput.value = result.title;
+            filled.push('标题');
+        }
+        if (result.description && !descriptionInput.value.trim()) {
+            descriptionInput.value = result.description;
+            filled.push('描述');
+        }
+        if (result.url && result.url !== url) urlInput.value = result.url;
+        toast(filled.length ? '已填充' + filled.join('和') : '网页信息已获取，已有内容未覆盖');
+    } finally {
+        button.disabled = false;
+        button.classList.remove('loading');
+        button.innerHTML = originalLabel;
+    }
 }
 
 async function saveBookmark(id) {
@@ -609,6 +648,9 @@ async function handleAction(action, id, dataset) {
             break;
         case 'create-bookmark':
             await createBookmark();
+            break;
+        case 'fetch-bookmark-meta':
+            await fetchBookmarkMeta();
             break;
         case 'save-bookmark':
             await saveBookmark(id);

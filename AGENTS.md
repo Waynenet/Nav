@@ -22,7 +22,7 @@ WayneのNav（仓库 `Waynenet/Nav`）是一个纯静态的个人导航网站，
 | `js/core.js` | 全部前端逻辑：内容渲染、搜索、菜单动画、主题、星幕、天气、时间、外观设置 |
 | `js/admin.js` | 管理后台逻辑：登录、分类/书签/搜索配置增删改排序 |
 | `js/data.json` | 本地/回退数据源：搜索站点、导航菜单、书签分类与条目；Cloudflare 部署时可被 D1 数据覆盖 |
-| `functions/` | Cloudflare Pages Functions：`/api/data` 读取接口、`/api/weather` 天气代理与 `/api/admin/*` 管理接口 |
+| `functions/` | Cloudflare Pages Functions：`/api/data` 读取接口、`/api/weather` 天气代理、`/api/admin/*` 管理接口与书签网页信息抓取接口 |
 | `migrations/` | D1 建表 SQL |
 | `scripts/` | D1 数据同步、导出与空库播种脚本 |
 | `wrangler.toml` | Cloudflare 部署与 D1 binding 配置 |
@@ -78,6 +78,7 @@ WayneのNav（仓库 `Waynenet/Nav`）是一个纯静态的个人导航网站，
 - 实时天气：通过 `/api/weather` 代理高德 IP 定位与天气 API 显示城市、天气、温度和风力，Key 只存于服务端 Secret
 - Cloudflare 数据托管：页面优先从 `/api/data` 读取 D1 数据，接口失败时自动回退 `js/data.json`
 - 数据管理后台：`/admin.html` 使用 `ADMIN_TOKEN` 登录，侧边栏只展示顶层分类，子分类的增删改与排序在右侧选中大类后操作
+- 书签智能填充：管理后台可通过 `/api/admin/bookmark-meta` 请求网页的 HTML 元信息，自动回填网站标题和描述；接口仅允许 HTTP/HTTPS，并限制超时与响应大小
 - 动态时间：侧边栏与页脚显示当前时间、星期
 - 外观设置：悬浮面板可调节背景遮罩、模块模糊、模块透明度、主题主色，并通过 CSS 变量与 `localStorage` 持久化
 - 其他交互：返回顶部、自定义鼠标指针、lozad 懒加载、Bootstrap Tooltip、iziToast 提示、打赏二维码、今日诗词

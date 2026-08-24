@@ -256,6 +256,29 @@ button, input, textarea {
     width: 100%;
 }
 
+.input-action {
+    display: flex;
+    gap: 8px;
+}
+
+.input-action input {
+    min-width: 0;
+    flex: 1;
+}
+
+.input-action .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.input-action .btn.loading i {
+    animation: admin-spin .8s linear infinite;
+}
+
+@keyframes admin-spin {
+    to { transform: rotate(360deg); }
+}
+
 .field input:focus,
 .field textarea:focus,
 .item-grid input:focus,
