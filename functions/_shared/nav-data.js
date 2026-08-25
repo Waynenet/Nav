@@ -110,6 +110,13 @@ export function tablesToPageData(tables) {
     if (row.description != null && row.description !== '') {
       item.description = row.description;
     }
+    if (row.last_checked_at) {
+      item.check = {
+        status: row.check_status === 'ok' ? 'ok' : 'error',
+        checkedAt: row.last_checked_at,
+        failureStreak: Number(row.failure_streak || 0)
+      };
+    }
     return item;
   };
 

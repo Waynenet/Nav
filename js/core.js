@@ -27,6 +27,37 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[char]));
+}
+
+function formatCheckTime(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? String(value)
+        : date.toLocaleString('zh-CN', { hour12: false });
+}
+
+function bookmarkStatusText(item) {
+    const check = item.check;
+    if (!check) return '尚未检测';
+    const time = formatCheckTime(check.checkedAt);
+    return check.status === 'ok'
+        ? `可访问\n最近检测：${time}\n连续失败：0 次`
+        : `无法访问\n最近检测：${time}\n连续失败：${check.failureStreak} 次`;
+}
+
+function bookmarkStatusClass(item) {
+    if (!item.check) return '';
+    return item.check.status === 'ok' ? 'bookmark-status-ok' : 'bookmark-status-error';
+}
+
 // 模块一: 内容渲染函数
 function renderContent() {
     loadPageData()
@@ -165,13 +196,15 @@ function loadPageData() {
                         const hostname = new URL(item.url).hostname;
                         faviconUrl = `https://api.xinac.net/icon/?url=${hostname}`;
                     } catch (e) { /* 忽略无效URL */ }
+                    const statusClass = bookmarkStatusClass(item);
+                    const tooltipText = `${item.url}\n${bookmarkStatusText(item)}`;
                     return `
                         <div class="col-6 col-sm-6 col-md-4 col-lg-3 col-xl-2w col-xxl-2">
-                            <div class="w-widget box2 glass-effect bcorder" data-url="${item.url}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="${item.url}">
+                            <div class="w-widget box2 glass-effect bcorder" data-url="${escapeHtml(item.url)}" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-custom-class="bookmark-status-tooltip" title="${escapeHtml(tooltipText)}">
                                 <div class="w-comment-entry">
                                     <a><img data-src="${faviconUrl}" class="lozad img-circle" onerror="this.onerror=null;this.src='images/browser.svg';"></a>
                                     <div class="w-comment">
-                                        <a class="overflowClip_1"><strong>${item.title}</strong></a>
+                                        <a class="overflowClip_1"><strong class="${statusClass}">${item.title}</strong></a>
                                         <p class="overflowClip_2">${item.description}</p>
                                     </div>
                                 </div>

@@ -1,0 +1,50 @@
+name: Check Bookmarks
+
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bookmark-checks
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ secrets.NAV_SITE_URL || 'https://nav.cys.cc.cd/' }}
+      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+
+    steps:
+      - name: 检查 Secrets
+        run: |
+          [[ -n "$ADMIN_TOKEN" ]] || { echo "未配置 ADMIN_TOKEN，跳过定时检测"; exit 0; }
+
+      - name: 分批检测书签
+        run: |
+          set -euo pipefail
+          for batch in $(seq 1 12); do
+            echo "开始第 ${batch} 批检测..."
+            response=$(curl --fail-with-body --silent --show-error --max-time 180 \
+              -X POST "$SITE_URL/api/bookmark-check" \
+              -H "Authorization: Bearer $ADMIN_TOKEN" \
+              -H "Content-Type: application/json")
+            echo "$response"
+            checked=$(printf '%s' "$response" | node -e '
+              let body = "";
+              process.stdin.on("data", (chunk) => { body += chunk; });
+              process.stdin.on("end", () => {
+                try {
+                  console.log(Number(JSON.parse(body).checked || 0));
+                } catch {
+                  console.log(0);
+                }
+              });
+            ')
+            if [[ "$checked" -eq 0 ]]; then
+              echo "没有更多到期书签。"
+              exit 0
+            fi
+          done
+          echo "已达到单日批次上限。"

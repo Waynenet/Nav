@@ -446,6 +446,16 @@ button, input, textarea {
     resize: vertical;
 }
 
+.bm-title.check-ok {
+    color: var(--ok);
+    border-color: #86efac;
+}
+
+.bm-title.check-error {
+    color: var(--danger);
+    border-color: #fecaca;
+}
+
 .list-head {
     display: flex;
     align-items: center;

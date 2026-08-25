@@ -831,6 +831,28 @@ footer.main-footer.fixed {
   -webkit-box-orient: vertical;
   font-size: 0.75rem;
 }
+
+.w-widget .bookmark-status-ok {
+  color: #15803d !important;
+}
+
+.w-widget .bookmark-status-error {
+  color: #dc2626 !important;
+}
+
+.night .w-widget .bookmark-status-ok {
+  color: #4ade80 !important;
+}
+
+.night .w-widget .bookmark-status-error {
+  color: #f87171 !important;
+}
+
+.bookmark-status-tooltip .tooltip-inner {
+  max-width: 360px;
+  white-space: pre-line;
+  text-align: left;
+}
 .img-circle {
   padding: 1px 0;
   width: 40px;

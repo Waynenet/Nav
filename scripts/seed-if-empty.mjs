@@ -65,6 +65,49 @@ function getRow(stdout) {
   return rows[0] || {};
 }
 
+function getRows(stdout) {
+  const output = JSON.parse(stdout.trim());
+  const entries = Array.isArray(output) ? output : [output];
+  return entries.flatMap((entry) => entry.results || []);
+}
+
+async function ensureBookmarkCheckColumns(database, target, targetLabel, persistArgs) {
+  console.log(`正在检查 D1（${targetLabel}）书签检测字段...`);
+  const stdout = runWrangler(
+    [
+      'd1', 'execute', database, '--command=PRAGMA table_info(bookmarks)',
+      '--json', target, ...persistArgs, '--yes'
+    ],
+    { capture: true }
+  );
+  const columns = new Set(getRows(stdout).map((row) => row.name));
+  const migrations = [
+    ['last_checked_at', 'ALTER TABLE bookmarks ADD COLUMN last_checked_at TEXT;'],
+    ['check_status', 'ALTER TABLE bookmarks ADD COLUMN check_status TEXT;'],
+    ['failure_streak', 'ALTER TABLE bookmarks ADD COLUMN failure_streak INTEGER NOT NULL DEFAULT 0;']
+  ].filter(([column]) => !columns.has(column));
+
+  const tmpDir = path.join(root, '.wrangler');
+  await mkdir(tmpDir, { recursive: true });
+  if (migrations.length === 0) {
+    console.log('书签检测字段已存在。');
+  }
+  if (migrations.length > 0) {
+    const migrationPath = path.join(tmpDir, 'bookmark-check-migration.sql');
+    await writeFile(migrationPath, migrations.map(([, sql]) => sql).join('\n'), 'utf8');
+    runWrangler(['d1', 'execute', database, `--file=${migrationPath}`, target, ...persistArgs, '--yes']);
+  }
+
+  const indexPath = path.join(tmpDir, 'bookmark-check-index.sql');
+  await writeFile(
+    indexPath,
+    'CREATE INDEX IF NOT EXISTS idx_bookmarks_last_checked ON bookmarks(last_checked_at, id);',
+    'utf8'
+  );
+  runWrangler(['d1', 'execute', database, `--file=${indexPath}`, target, ...persistArgs, '--yes']);
+  console.log('书签检测迁移完成。');
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const target = args.includes('--remote') ? '--remote' : '--local';
@@ -78,6 +121,7 @@ async function main() {
   const migrationPath = path.join(root, 'migrations', '0001_init.sql');
   console.log(`正在对 D1（${targetLabel}）执行建表迁移...`);
   runWrangler(['d1', 'execute', database, `--file=${migrationPath}`, target, ...persistArgs, '--yes']);
+  await ensureBookmarkCheckColumns(database, target, targetLabel, persistArgs);
 
   console.log(`正在检查 D1（${targetLabel}）是否已有数据...`);
   const stdout = runWrangler(

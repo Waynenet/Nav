@@ -321,7 +321,12 @@ async function patchBookmark(db, id, body) {
   if (body.url !== undefined) {
     const url = asString(body.url);
     if (!url) return json({ error: '书签 URL 不能为空' }, 400);
-    updates.url = url;
+    if (url !== row.url) {
+      updates.url = url;
+      updates.last_checked_at = null;
+      updates.check_status = null;
+      updates.failure_streak = 0;
+    }
   }
 
   if (body.description !== undefined) {

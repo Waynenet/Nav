@@ -322,6 +322,13 @@ function bookmarkTransferTargets(currentId) {
     return targets;
 }
 
+function bookmarkCheckTooltip(bookmark) {
+    if (!bookmark.last_checked_at) return '尚未检测';
+    const time = new Date(bookmark.last_checked_at).toLocaleString('zh-CN', { hour12: false });
+    const status = bookmark.check_status === 'ok' ? '可访问' : '无法访问';
+    return `${status}\n最近检测：${time}\n连续失败：${Number(bookmark.failure_streak || 0)} 次`;
+}
+
 function openBookmarkTransfer(id, mode) {
     const modal = $('#bookmark-transfer-modal');
     const select = $('#transfer-category');
@@ -486,13 +493,17 @@ function renderDetail() {
 }
 
 function bookmarksEditorHtml(bookmarks) {
-    const items = bookmarks.map((bookmark) => `
+    const items = bookmarks.map((bookmark) => {
+        const statusClass = bookmark.check_status === 'ok'
+            ? ' check-ok'
+            : (bookmark.last_checked_at ? ' check-error' : '');
+        return `
         <div class="item-grid">
             <div class="item-sort" aria-label="调整书签顺序">
                 <button class="icon-btn" data-action="move-bookmark" data-id="${bookmark.id}" data-direction="up" title="上移" aria-label="上移" type="button"><i class="ti ti-chevron-up"></i></button>
                 <button class="icon-btn" data-action="move-bookmark" data-id="${bookmark.id}" data-direction="down" title="下移" aria-label="下移" type="button"><i class="ti ti-chevron-down"></i></button>
             </div>
-            <input class="bm-title" data-id="${bookmark.id}" value="${escapeHtml(bookmark.title)}">
+            <input class="bm-title${statusClass}" data-id="${bookmark.id}" value="${escapeHtml(bookmark.title)}" title="${escapeHtml(bookmarkCheckTooltip(bookmark))}">
             <input class="bm-url" data-id="${bookmark.id}" value="${escapeHtml(bookmark.url)}">
             <textarea class="bm-desc" data-id="${bookmark.id}">${escapeHtml(bookmark.description || '')}</textarea>
             <div class="item-actions">
@@ -501,7 +512,8 @@ function bookmarksEditorHtml(bookmarks) {
                 <button class="icon-btn" data-action="copy-bookmark" data-id="${bookmark.id}" title="复制到其他分类" aria-label="复制到其他分类" type="button"><i class="ti ti-copy"></i></button>
                 <button class="btn small danger" data-action="delete-bookmark" data-id="${bookmark.id}" type="button"><i class="ti ti-trash"></i> 删除</button>
             </div>
-        </div>`).join('');
+        </div>`;
+    }).join('');
 
     const addForm = `
         <div class="add-form">
@@ -515,7 +527,10 @@ function bookmarksEditorHtml(bookmarks) {
 
     return `
         <div class="list-panel">
-            <div class="list-head"><h3>书签 (${bookmarks.length})</h3></div>
+            <div class="list-head">
+                <h3>书签 (${bookmarks.length})</h3>
+                <button class="btn small" data-action="check-bookmarks" type="button"><i class="ti ti-access-point"></i> 检测可达性</button>
+            </div>
             ${items || '<p class="muted">暂无书签</p>'}
             ${addForm}
         </div>`;
@@ -724,6 +739,28 @@ async function fetchBookmarkMeta() {
     } finally {
         button.disabled = false;
         button.classList.remove('loading');
+        button.innerHTML = originalLabel;
+    }
+}
+
+async function checkBookmarks() {
+    const button = document.querySelector('[data-action="check-bookmarks"]');
+    if (!button || button.disabled) return;
+    const originalLabel = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<i class="ti ti-loader-2"></i> 检测中';
+    try {
+        const result = await api('api/bookmark-check', { method: 'POST' });
+        if (result.skipped) {
+            toast('已有检测任务在进行中');
+        } else if (result.checked) {
+            toast(`检测完成：${result.accessible} 个可访问，${result.failed} 个失败`);
+        } else {
+            toast('暂无需要检测的书签');
+        }
+        await reload();
+    } finally {
+        button.disabled = false;
         button.innerHTML = originalLabel;
     }
 }
@@ -948,6 +985,9 @@ async function handleAction(action, id, dataset) {
             break;
         case 'fetch-bookmark-meta':
             await fetchBookmarkMeta();
+            break;
+        case 'check-bookmarks':
+            await checkBookmarks();
             break;
         case 'save-bookmark':
             await saveBookmark(id);

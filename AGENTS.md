@@ -30,6 +30,7 @@ WayneのNav（仓库 `Waynenet/Nav`）是一个纯静态的个人导航网站，
 | `images/` | 本地静态资源：logo、favicon、默认 favicon、微信/支付宝打赏二维码 |
 | `.github/workflows/release.yml` | 发布工作流：匹配发布提交后自动打 Tag 并生成 GitHub Release |
 | `.github/workflows/deploy.yml` | 部署工作流：注入 D1 database_id、部署 Pages、同步 Pages Secrets |
+| `.github/workflows/check-bookmarks.yml` | 书签可达性定时检测工作流：分批调用受保护检测接口 |
 | `.github/workflows/sync-d1.yml` | 可选手动触发的 D1 数据同步工作流 |
 | `README.md` | 面向用户的项目说明 |
 
@@ -62,6 +63,7 @@ WayneのNav（仓库 `Waynenet/Nav`）是一个纯静态的个人导航网站，
 
 - `id` 为 `search` 的节点用于渲染多引擎搜索，`searchConfig` 中的 `items` 每项定义一种搜索引擎
 - 普通节点通过 `items` 直接存放书签；每个书签字段为 `title`、`url`、`description`
+- Cloudflare 数据中的书签可附带运行时检测结果 `check`，包含 `status`、`checkedAt` 和 `failureStreak`；该结果由 D1 字段生成，不写入 `js/data.json`
 - 带 `children` 的节点会渲染为子菜单，子节点同样使用 `items` 结构
 - `id` 为 `about` 的节点只作为“关于本站”的锚点，不渲染书签
 - 书签 favicon 由 `js/core.js` 通过 `https://api.xinac.net/icon/?url=<域名>` 自动获取，失败时回退到 `images/browser.svg`
@@ -81,6 +83,7 @@ WayneのNav（仓库 `Waynenet/Nav`）是一个纯静态的个人导航网站，
 - 书签智能填充：管理后台可通过 `/api/admin/bookmark-meta` 请求网页的 HTML 元信息，自动回填网站标题和描述；接口仅允许 HTTP/HTTPS，并限制超时与响应大小
 - 书签 URL 规范化：管理后台输入或保存 HTTP/HTTPS 书签时，会在路径末尾自动补 `/`，已有 `/` 或查询参数、锚点会被正确保留
 - 书签排序操作：管理后台书签行左侧垂直显示上移/下移按钮，右侧仅保留保存和删除操作；窄屏下排序按钮自动横向排列
+- 书签可达性检测：首页 `/api/data` 响应后在后台触发到期检查，每本书签 24 小时最多检查一次；每日 Actions 会分批辅助触发。标题按最近结果显示绿色/红色，悬浮提示显示检测时间和连续失败次数。管理员可在后台手动触发，也可调用 `POST /api/bookmark-check`
 - 动态时间：侧边栏与页脚显示当前时间、星期
 - 外观设置：悬浮面板可调节背景遮罩、模块模糊、模块透明度、主题主色，并通过 CSS 变量与 `localStorage` 持久化
 - 其他交互：返回顶部、自定义鼠标指针、lozad 懒加载、Bootstrap Tooltip、iziToast 提示、打赏二维码、今日诗词

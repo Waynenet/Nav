@@ -1,4 +1,4 @@
-![Nav](https://socialify.git.ci/Waynenet/Nav/image?description=1&descriptionEditable=%E4%B8%80%E4%B8%AA%E7%BA%AF%E9%9D%99%E6%80%81%E5%AF%BC%E8%88%AA%E7%BD%91%E7%AB%99%EF%BC%8C%E7%B2%BE%E6%8C%91%E7%BB%86%E9%80%89%E4%BC%98%E8%B4%A8%E4%B9%A6%E7%AD%BE%EF%BC%8C%E6%97%A0%E4%BB%BB%E4%BD%95%E5%B9%BF%E5%91%8A%E8%A1%8C%E4%B8%BA%E3%80%82&font=Inter&forks=1&issues=1&language=1&owner=1&pattern=Circuit%20Board&pulls=1&stargazers=1&theme=Auto)
+﻿![Nav](https://socialify.git.ci/Waynenet/Nav/image?description=1&descriptionEditable=%E4%B8%80%E4%B8%AA%E7%BA%AF%E9%9D%99%E6%80%81%E5%AF%BC%E8%88%AA%E7%BD%91%E7%AB%99%EF%BC%8C%E7%B2%BE%E6%8C%91%E7%BB%86%E9%80%89%E4%BC%98%E8%B4%A8%E4%B9%A6%E7%AD%BE%EF%BC%8C%E6%97%A0%E4%BB%BB%E4%BD%95%E5%B9%BF%E5%91%8A%E8%A1%8C%E4%B8%BA%E3%80%82&font=Inter&forks=1&issues=1&language=1&owner=1&pattern=Circuit%20Board&pulls=1&stargazers=1&theme=Auto)
 
 <p>
 <strong><h1>WayneのNav</h1></strong>
@@ -19,6 +19,7 @@
 ✅ 随机背景   
 ✅ 快捷搜索      
 ✅ 数据管理          
+✅ 书签可达性检测
 ✅ 实时天气          
 ✅ 动态时间                  
 ✅ 日月轮转     
@@ -29,6 +30,7 @@
 项目数据已支持托管在 Cloudflare D1：
 
 - 页面优先请求 `/api/data` 读取 D1 数据，接口不可用或 D1 为空时自动回退 `js/data.json`
+- 首页数据响应后会自动检查到期书签，默认每本书签 24 小时最多检查一次；标题绿色表示最近可访问，红色表示最近不可访问，悬浮卡片可查看检测时间和连续失败次数
 - 管理后台：`/admin.html`，使用 `ADMIN_TOKEN` Bearer Token 认证
 - D1 表：`categories` / `bookmarks` / `search_groups` / `search_items`
 
@@ -99,6 +101,7 @@
 | `CLOUDFLARE_D1_DATABASE_ID` | `wrangler d1 create nav` 返回的 database_id，CI 会替换 `wrangler.toml` 中的占位符 | 是 |
 | `AMAP_KEY` | 高德 Web 服务 Key，CI 部署后写入 Pages Secret | 否 |
 | `ADMIN_TOKEN` | 管理后台 Token，CI 部署后写入 Pages Secret | 否 |
+| `NAV_SITE_URL` | 书签定时检测使用的生产地址；不配置时默认使用本项目 Demo 地址 | 否 |
 
 `CLOUDFLARE_API_TOKEN` 需要同时具有 Cloudflare Pages 与 D1 的编辑权限，否则 CI 的播种或部署步骤会失败。
 
@@ -109,6 +112,8 @@
    - 先把 `AMAP_KEY`、`ADMIN_TOKEN` 同步为 Pages Secrets；
    - 再部署 Cloudflare Pages，确保新部署能读到 Secret。
 4. 也可以手动触发：GitHub Actions -> Deploy to Cloudflare Pages -> Run workflow。
+
+配置 `ADMIN_TOKEN` 后，`Check Bookmarks` 工作流会每日分批检测到期书签；自定义域名请在仓库 Secret 中设置 `NAV_SITE_URL`。即使不运行该工作流，首页访问 `/api/data` 时也会在后台触发到期检查。
 
 > 注意：GitHub Secrets 只在 GitHub Actions 运行时生效。如果部署走的是方式一（Cloudflare 直接连接 Git），GitHub Secrets 不会被使用，此时请直接在 Cloudflare Pages 里配置 Secret。
 
@@ -137,6 +142,7 @@ npm run dev
 
 - 在 Cloudflare Pages 环境变量/Secret 中配置 `ADMIN_TOKEN`
 - 访问 `/admin.html`，登录后从左侧选择顶层分类，并在右侧管理子分类、书签、搜索配置及排序
+- 书签列表可点击「检测可达性」手动执行一批到期检查；修改书签 URL 后会重置旧检测结果
 - 书签行支持剪切或复制到其他分类，目标分类可在弹窗中选择
 - 可选：用 Cloudflare Access 对 `/admin.html` 和 `/api/admin/*` 增加前置保护
 
@@ -147,6 +153,7 @@ npm run dev
 - `npm run db:export [-- --remote]`：从 D1 导出并覆盖本地 `js/data.json`
 - 同步方向明确：`db:sync` 会覆盖 D1 当前在线修改，`db:export` 会覆盖本地文件
 - `.github/workflows/sync-d1.yml` 提供手动触发的 CI 同步，会先执行建表迁移并在空库时播种，再全量同步 `js/data.json`；需配置 Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_D1_DATABASE_ID`
+- `.github/workflows/check-bookmarks.yml` 每日调用 `POST /api/bookmark-check`，单次最多检查 40 个书签，最多连续处理 12 批
 - D1 命令按数据库名 `nav` 执行；方式二（GitHub Actions）部署时 `wrangler.toml` 保持占位符，由 `CLOUDFLARE_D1_DATABASE_ID` 临时注入；方式一（Dashboard Git 集成）必须把真实 `database_id` 填入 `wrangler.toml`
 
 ## 关于天气

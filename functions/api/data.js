@@ -1,7 +1,8 @@
 import { json } from '../_shared/helpers.js';
+import { runDueBookmarkChecks } from '../_shared/bookmark-checker.js';
 import { tablesToPageData } from '../_shared/nav-data.js';
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ env, waitUntil }) {
   try {
     const [categories, bookmarks, groups, items] = await env.DB.batch([
       env.DB.prepare('SELECT * FROM categories ORDER BY sort_order, id'),
@@ -17,7 +18,9 @@ export async function onRequestGet({ env }) {
       searchItems: items.results || []
     });
 
-    return json({ pageData }, 200, { 'Cache-Control': 'no-store' });
+    const response = json({ pageData }, 200, { 'Cache-Control': 'no-store' });
+    waitUntil(runDueBookmarkChecks(env.DB));
+    return response;
   } catch (error) {
     console.error('读取 D1 数据失败:', error);
     return json({ error: '读取数据失败' }, 500);
