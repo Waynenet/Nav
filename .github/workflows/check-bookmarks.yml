@@ -13,13 +13,14 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      SITE_URL: ${{ secrets.NAV_SITE_URL || 'https://nav.cys.cc.cd/' }}
+      SITE_URL: ${{ secrets.NAV_SITE_URL }}
       ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
 
     steps:
       - name: 检查 Secrets
         run: |
-          [[ -n "$ADMIN_TOKEN" ]] || { echo "未配置 ADMIN_TOKEN，跳过定时检测"; exit 0; }
+          [[ -n "$SITE_URL" ]] || { echo "缺少 NAV_SITE_URL，请配置当前部署的站点地址"; exit 1; }
+          [[ -n "$ADMIN_TOKEN" ]] || { echo "缺少 ADMIN_TOKEN，请配置与当前站点匹配的管理 Token"; exit 1; }
 
       - name: 分批检测书签
         run: |

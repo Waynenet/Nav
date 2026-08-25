@@ -101,7 +101,7 @@
 | `CLOUDFLARE_D1_DATABASE_ID` | `wrangler d1 create nav` 返回的 database_id，CI 会替换 `wrangler.toml` 中的占位符 | 是 |
 | `AMAP_KEY` | 高德 Web 服务 Key，CI 部署后写入 Pages Secret | 否 |
 | `ADMIN_TOKEN` | 管理后台 Token，CI 部署后写入 Pages Secret | 否 |
-| `NAV_SITE_URL` | 书签定时检测使用的生产地址；不配置时默认使用本项目 Demo 地址 | 否 |
+| `NAV_SITE_URL` | 书签定时检测使用的当前部署站点地址，例如 `https://your-domain.example/` | 是 |
 
 `CLOUDFLARE_API_TOKEN` 需要同时具有 Cloudflare Pages 与 D1 的编辑权限，否则 CI 的播种或部署步骤会失败。
 
@@ -113,7 +113,7 @@
    - 再部署 Cloudflare Pages，确保新部署能读到 Secret。
 4. 也可以手动触发：GitHub Actions -> Deploy to Cloudflare Pages -> Run workflow。
 
-配置 `ADMIN_TOKEN` 后，`Check Bookmarks` 工作流会每日分批检测到期书签；自定义域名请在仓库 Secret 中设置 `NAV_SITE_URL`。即使不运行该工作流，首页访问 `/api/data` 时也会在后台触发到期检查。
+同时配置 `NAV_SITE_URL` 和 `ADMIN_TOKEN` 后，`Check Bookmarks` 工作流会每日分批检测当前站点的到期书签；工作流不会使用默认站点地址，避免 Fork 或其他部署误检测公共站点。即使不运行该工作流，首页访问 `/api/data` 时也会在后台触发到期检查。
 
 > 注意：GitHub Secrets 只在 GitHub Actions 运行时生效。如果部署走的是方式一（Cloudflare 直接连接 Git），GitHub Secrets 不会被使用，此时请直接在 Cloudflare Pages 里配置 Secret。
 
