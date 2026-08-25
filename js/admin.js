@@ -8,6 +8,108 @@ const state = {
 
 const bySort = (a, b) => (a.sort_order - b.sort_order) || (a.id - b.id);
 
+const DEFAULT_CATEGORY_ICON = 'ti ti-folder';
+
+const CATEGORY_ICONS = [
+    { value: 'ti ti-folder', label: '文件夹' },
+    { value: 'ti ti-folder-open', label: '打开的文件夹' },
+    { value: 'ti ti-star', label: '星标' },
+    { value: 'ti ti-home', label: '首页' },
+    { value: 'ti ti-bookmark', label: '书签' },
+    { value: 'ti ti-bookmarks', label: '书签组' },
+    { value: 'ti ti-link', label: '链接' },
+    { value: 'ti ti-world', label: '网站' },
+    { value: 'ti ti-cloud', label: '云' },
+    { value: 'ti ti-device-desktop', label: '电脑' },
+    { value: 'ti ti-device-mobile', label: '手机' },
+    { value: 'ti ti-device-tv', label: '电视' },
+    { value: 'ti ti-device-gamepad-2', label: '游戏' },
+    { value: 'ti ti-code', label: '代码' },
+    { value: 'ti ti-brand-github', label: 'GitHub' },
+    { value: 'ti ti-terminal-2', label: '终端' },
+    { value: 'ti ti-database', label: '数据库' },
+    { value: 'ti ti-server', label: '服务器' },
+    { value: 'ti ti-cpu', label: '处理器' },
+    { value: 'ti ti-rocket', label: '启动' },
+    { value: 'ti ti-flame', label: '热门' },
+    { value: 'ti ti-heart', label: '喜欢' },
+    { value: 'ti ti-thumb-up', label: '推荐' },
+    { value: 'ti ti-clock', label: '时间' },
+    { value: 'ti ti-calendar-event', label: '日程' },
+    { value: 'ti ti-map-pin', label: '地点' },
+    { value: 'ti ti-map', label: '地图' },
+    { value: 'ti ti-compass', label: '指南针' },
+    { value: 'ti ti-route', label: '路线' },
+    { value: 'ti ti-car', label: '汽车' },
+    { value: 'ti ti-bike', label: '骑行' },
+    { value: 'ti ti-plane', label: '飞机' },
+    { value: 'ti ti-train', label: '火车' },
+    { value: 'ti ti-bus', label: '公交' },
+    { value: 'ti ti-ship', label: '轮船' },
+    { value: 'ti ti-anchor', label: '锚点' },
+    { value: 'ti ti-shopping-cart', label: '购物' },
+    { value: 'ti ti-credit-card', label: '支付' },
+    { value: 'ti ti-wallet', label: '钱包' },
+    { value: 'ti ti-coin', label: '金币' },
+    { value: 'ti ti-currency-bitcoin', label: '比特币' },
+    { value: 'ti ti-music', label: '音乐' },
+    { value: 'ti ti-photo', label: '图片' },
+    { value: 'ti ti-video', label: '视频' },
+    { value: 'ti ti-movie', label: '电影' },
+    { value: 'ti ti-player-play', label: '播放' },
+    { value: 'ti ti-headphones', label: '耳机' },
+    { value: 'ti ti-book', label: '图书' },
+    { value: 'ti ti-books', label: '书库' },
+    { value: 'ti ti-school', label: '学习' },
+    { value: 'ti ti-certificate', label: '认证' },
+    { value: 'ti ti-briefcase', label: '工作' },
+    { value: 'ti ti-building-store', label: '商店' },
+    { value: 'ti ti-building-skyscraper', label: '企业' },
+    { value: 'ti ti-plant', label: '植物' },
+    { value: 'ti ti-leaf', label: '自然' },
+    { value: 'ti ti-sun', label: '太阳' },
+    { value: 'ti ti-moon', label: '月亮' },
+    { value: 'ti ti-umbrella', label: '雨伞' },
+    { value: 'ti ti-snowflake', label: '雪' },
+    { value: 'ti ti-shield-check', label: '安全' },
+    { value: 'ti ti-lock', label: '锁定' },
+    { value: 'ti ti-key', label: '密钥' },
+    { value: 'ti ti-fingerprint', label: '指纹' },
+    { value: 'ti ti-bell', label: '通知' },
+    { value: 'ti ti-tag', label: '标签' },
+    { value: 'ti ti-tags', label: '标签组' },
+    { value: 'ti ti-palette', label: '配色' },
+    { value: 'ti ti-brush', label: '绘画' },
+    { value: 'ti ti-pencil', label: '编辑' },
+    { value: 'ti ti-eye', label: '查看' },
+    { value: 'ti ti-camera', label: '相机' },
+    { value: 'ti ti-flask', label: '实验' },
+    { value: 'ti ti-dna', label: '基因' },
+    { value: 'ti ti-atom-2', label: '原子' },
+    { value: 'ti ti-math-function', label: '数学' },
+    { value: 'ti ti-chart-bar', label: '柱状图' },
+    { value: 'ti ti-chart-line', label: '折线图' },
+    { value: 'ti ti-chart-pie', label: '饼图' },
+    { value: 'ti ti-dashboard', label: '面板' },
+    { value: 'ti ti-layout-grid', label: '网格' },
+    { value: 'ti ti-stack-2', label: '图层' },
+    { value: 'ti ti-archive', label: '归档' },
+    { value: 'ti ti-box', label: '盒子' },
+    { value: 'ti ti-box-multiple', label: '多个盒子' },
+    { value: 'ti ti-tools', label: '工具' },
+    { value: 'ti ti-settings', label: '设置' },
+    { value: 'ti ti-user', label: '用户' },
+    { value: 'ti ti-users', label: '用户组' },
+    { value: 'ti ti-mail', label: '邮件' },
+    { value: 'ti ti-message-circle', label: '消息' },
+    { value: 'ti ti-news', label: '资讯' },
+    { value: 'ti ti-article', label: '文章' },
+    { value: 'ti ti-file-text', label: '文本文件' },
+    { value: 'ti ti-file-code', label: '代码文件' },
+    { value: 'ti ti-search', label: '搜索' },
+    { value: 'ti ti-tool', label: '单个工具' }
+];
+
 const $ = (selector) => document.querySelector(selector);
 
 function escapeHtml(value) {
@@ -143,6 +245,64 @@ function categoryPath(category) {
         parent = findCategory(parent.parent_id);
     }
     return names.join(' / ');
+}
+
+function iconLabel(iconClass) {
+    return (CATEGORY_ICONS.find((item) => item.value === iconClass) || { label: iconClass }).label;
+}
+
+function renderIconPicker(filter = '') {
+    const hiddenInput = $('#category-icon');
+    const picker = $('#category-icon-picker');
+    if (!hiddenInput || !picker) return;
+
+    const current = hiddenInput.value || DEFAULT_CATEGORY_ICON;
+    const query = filter.trim().toLowerCase();
+    const source = [...CATEGORY_ICONS];
+    if (!source.some((item) => item.value === current)) {
+        source.unshift({ value: current, label: '当前图标（旧数据）' });
+    }
+
+    const options = source.filter((item) => !query
+        || item.label.toLowerCase().includes(query)
+        || item.value.toLowerCase().includes(query));
+    picker.innerHTML = options.map((item) => `
+        <button class="icon-option${item.value === current ? ' selected' : ''}" data-action="select-icon"
+            data-icon="${escapeHtml(item.value)}" title="${escapeHtml(item.value)}"
+            aria-selected="${item.value === current}" type="button">
+            <i class="${escapeHtml(item.value)}"></i>
+            <span>${escapeHtml(item.label)}</span>
+        </button>
+    `).join('');
+}
+
+function selectCategoryIcon(iconClass) {
+    const hiddenInput = $('#category-icon');
+    const preview = $('#category-icon-preview');
+    const name = $('#category-icon-name');
+    if (!hiddenInput) return;
+
+    hiddenInput.value = iconClass;
+    preview.className = iconClass;
+    name.textContent = iconLabel(iconClass);
+    renderIconPicker($('#icon-search').value);
+}
+
+function iconPickerHtml(category) {
+    const current = category.icon || DEFAULT_CATEGORY_ICON;
+    return `
+        <input id="category-icon" type="hidden" value="${escapeHtml(current)}">
+        <div class="icon-current">
+            <i id="category-icon-preview" class="${escapeHtml(current)}"></i>
+            <div>
+                <strong>当前图标</strong>
+                <span id="category-icon-name">${escapeHtml(iconLabel(current))}</span>
+            </div>
+        </div>
+        <label class="visually-hidden" for="icon-search">搜索图标</label>
+        <input id="icon-search" placeholder="搜索图标，如：首页、代码、购物" autocomplete="off">
+        <div id="category-icon-picker" class="icon-picker" role="listbox" aria-label="选择分类图标"></div>
+    `;
 }
 
 function bookmarkTransferTargets(currentId) {
@@ -312,8 +472,8 @@ function renderDetail() {
         <div class="category-info">
             <div class="form-grid">
                 <div class="field"><label>标题</label><input id="category-title" value="${escapeHtml(category.title)}"></div>
-                <div class="field"><label>图标 class</label><input id="category-icon" value="${escapeHtml(category.icon || '')}" placeholder="如 ti ti-star"></div>
                 <div class="field"><label>slug</label>${slugInput}</div>
+                <div class="field icon-field"><label>图标</label>${iconPickerHtml(category)}</div>
             </div>
             <div><button class="btn primary" data-action="save-category" type="button"><i class="ti ti-device-floppy"></i> 保存分类信息</button></div>
         </div>
@@ -322,6 +482,7 @@ function renderDetail() {
         ${bookmarksHtml}
         ${aboutHtml}
     `;
+    renderIconPicker();
 }
 
 function bookmarksEditorHtml(bookmarks) {
@@ -494,6 +655,10 @@ async function saveCategory() {
         toast('分类标题不能为空', 'error');
         return;
     }
+    if (!isSafeIconClass(icon)) {
+        toast('图标数据无效', 'error');
+        return;
+    }
     await api(`api/admin/categories/${id}`, {
         method: 'PATCH',
         body: JSON.stringify({ title, icon, slug })
@@ -517,6 +682,10 @@ async function createBookmark() {
     });
     toast('书签已添加');
     await reload();
+}
+
+function isSafeIconClass(value) {
+    return /^[a-z0-9][a-z0-9 -]*$/i.test(value);
 }
 
 async function fetchBookmarkMeta() {
@@ -771,6 +940,9 @@ async function handleAction(action, id, dataset) {
         case 'save-category':
             await saveCategory();
             break;
+        case 'select-icon':
+            selectCategoryIcon(dataset.icon);
+            break;
         case 'create-bookmark':
             await createBookmark();
             break;
@@ -828,9 +1000,15 @@ document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const { action, id, direction } = button.dataset;
-    handleAction(action, Number(id), { direction, group: button.dataset.group }).catch((error) => {
+    handleAction(action, Number(id), { direction, group: button.dataset.group, icon: button.dataset.icon }).catch((error) => {
         toast(error.message || '操作失败', 'error');
     });
+});
+
+document.addEventListener('input', (event) => {
+    if (event.target.matches('#icon-search')) {
+        renderIconPicker(event.target.value);
+    }
 });
 
 $('#transfer-cancel').addEventListener('click', closeBookmarkTransfer);

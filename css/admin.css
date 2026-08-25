@@ -244,6 +244,15 @@ button, input, textarea {
     color: var(--muted);
 }
 
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
 .field input,
 .field textarea,
 .item-grid input,
@@ -279,8 +288,126 @@ button, input, textarea {
     to { transform: rotate(360deg); }
 }
 
+.category-info .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+
+.icon-field {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.icon-current {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    background: #eff6ff;
+}
+
+.icon-current i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+    background: #fff;
+    color: var(--accent);
+    font-size: 20px;
+}
+
+.icon-current div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.icon-current strong {
+    font-size: 12px;
+    color: #1d4ed8;
+}
+
+.icon-current span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text);
+}
+
+#icon-search {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 9px;
+    background: #fff;
+    color: var(--text);
+}
+
+.icon-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 6px;
+    max-height: 250px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #f8fafc;
+    overflow: auto;
+}
+
+.icon-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 66px;
+    padding: 7px 5px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.icon-option i {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.icon-option span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.icon-option:hover,
+.icon-option.selected {
+    border-color: var(--accent);
+    background: #eff6ff;
+}
+
+.icon-option.selected i,
+.icon-option:hover i {
+    color: var(--accent);
+}
+
+.icon-option.selected span,
+.icon-option:hover span {
+    color: var(--accent-dark);
+}
+
 .field input:focus,
 .field textarea:focus,
+#icon-search:focus,
 .item-grid input:focus,
 .item-grid textarea:focus {
     outline: 2px solid #bfdbfe;
