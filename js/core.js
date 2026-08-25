@@ -1024,7 +1024,7 @@ function setupFooterInfo() {
 `;
 
     const infoText = `
-版 本 号：v1.0.5
+版 本 号：v1.0.6
 更新日期：2026-08-24
 
 WayneのNav: https://nav.3301.qzz.io/
