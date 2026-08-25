@@ -137,6 +137,7 @@ npm run dev
 
 - 在 Cloudflare Pages 环境变量/Secret 中配置 `ADMIN_TOKEN`
 - 访问 `/admin.html`，登录后从左侧选择顶层分类，并在右侧管理子分类、书签、搜索配置及排序
+- 书签行支持剪切或复制到其他分类，目标分类可在弹窗中选择
 - 可选：用 Cloudflare Access 对 `/admin.html` 和 `/api/admin/*` 增加前置保护
 
 ### 数据同步

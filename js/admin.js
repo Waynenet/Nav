@@ -2,7 +2,8 @@ const state = {
     token: sessionStorage.getItem('adminToken') || '',
     tables: null,
     selectedId: null,
-    expandedGroups: new Set()
+    expandedGroups: new Set(),
+    pendingTransfer: null
 };
 
 const bySort = (a, b) => (a.sort_order - b.sort_order) || (a.id - b.id);
@@ -132,6 +133,63 @@ function iconButton(action, id, icon, title, direction = '') {
     if (direction) button.dataset.direction = direction;
     button.innerHTML = `<i class="${icon}"></i>`;
     return button;
+}
+
+function categoryPath(category) {
+    const names = [category.title];
+    let parent = findCategory(category.parent_id);
+    while (parent) {
+        names.unshift(parent.title);
+        parent = findCategory(parent.parent_id);
+    }
+    return names.join(' / ');
+}
+
+function bookmarkTransferTargets(currentId) {
+    const targets = [];
+    const walk = (parentId) => {
+        state.tables.categories
+            .filter((category) => category.parent_id === parentId)
+            .sort(bySort)
+            .forEach((category) => {
+                const isProtected = ['search', 'about'].includes(category.slug);
+                if (category.id !== currentId && !isProtected) targets.push(category);
+                if (!isProtected) walk(category.id);
+            });
+    };
+
+    walk(null);
+    return targets;
+}
+
+function openBookmarkTransfer(id, mode) {
+    const modal = $('#bookmark-transfer-modal');
+    const select = $('#transfer-category');
+    const confirmButton = $('#transfer-confirm');
+    const bookmark = findBookmark(id);
+    if (!bookmark) return;
+
+    const targets = bookmarkTransferTargets(bookmark.category_id);
+    if (!targets.length) {
+        toast('没有可用的目标分类', 'error');
+        return;
+    }
+
+    state.pendingTransfer = { id, mode };
+    select.innerHTML = targets.map((category) => `
+        <option value="${category.id}">${escapeHtml(categoryPath(category))}</option>
+    `).join('');
+    $('#transfer-title').textContent = mode === 'cut' ? '剪切到其他分类' : '复制到其他分类';
+    $('#transfer-summary').textContent = `${bookmark.title} · ${bookmark.url}`;
+    confirmButton.textContent = mode === 'cut' ? '剪切' : '复制';
+    modal.hidden = false;
+    select.focus();
+}
+
+function closeBookmarkTransfer() {
+    const modal = $('#bookmark-transfer-modal');
+    state.pendingTransfer = null;
+    modal.hidden = true;
 }
 
 function render() {
@@ -278,6 +336,8 @@ function bookmarksEditorHtml(bookmarks) {
             <textarea class="bm-desc" data-id="${bookmark.id}">${escapeHtml(bookmark.description || '')}</textarea>
             <div class="item-actions">
                 <button class="btn small" data-action="save-bookmark" data-id="${bookmark.id}" type="button"><i class="ti ti-device-floppy"></i> 保存</button>
+                <button class="icon-btn" data-action="cut-bookmark" data-id="${bookmark.id}" title="剪切到其他分类" aria-label="剪切到其他分类" type="button"><i class="ti ti-scissors"></i></button>
+                <button class="icon-btn" data-action="copy-bookmark" data-id="${bookmark.id}" title="复制到其他分类" aria-label="复制到其他分类" type="button"><i class="ti ti-copy"></i></button>
                 <button class="btn small danger" data-action="delete-bookmark" data-id="${bookmark.id}" type="button"><i class="ti ti-trash"></i> 删除</button>
             </div>
         </div>`).join('');
@@ -528,6 +588,48 @@ async function deleteBookmark(id) {
     await reload();
 }
 
+async function transferBookmark(mode, categoryId) {
+    const pending = state.pendingTransfer;
+    if (!pending) return;
+    const bookmark = findBookmark(pending.id);
+    if (!bookmark) return;
+
+    const titleInput = document.querySelector(`.bm-title[data-id="${pending.id}"]`);
+    const urlInput = document.querySelector(`.bm-url[data-id="${pending.id}"]`);
+    const descriptionInput = document.querySelector(`.bm-desc[data-id="${pending.id}"]`);
+    const title = (titleInput ? titleInput.value : bookmark.title).trim();
+    const url = normalizeBookmarkUrl(urlInput ? urlInput.value : bookmark.url);
+    const description = descriptionInput ? descriptionInput.value.trim() : bookmark.description;
+    if (!title || !url) {
+        toast('标题和 URL 不能为空', 'error');
+        return;
+    }
+
+    if (urlInput) urlInput.value = url;
+    const targetCategory = findCategory(categoryId);
+    if (!targetCategory) {
+        toast('目标分类不存在', 'error');
+        return;
+    }
+
+    if (mode === 'copy') {
+        await api('api/admin/bookmarks', {
+            method: 'POST',
+            body: JSON.stringify({ categoryId, title, url, description })
+        });
+        toast(`已复制到“${targetCategory.title}”`);
+    } else {
+        await api(`api/admin/bookmarks/${pending.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ categoryId, title, url, description })
+        });
+        toast(`已剪切到“${targetCategory.title}”`);
+    }
+
+    closeBookmarkTransfer();
+    await reload();
+}
+
 async function moveBookmark(id, direction) {
     await api(`api/admin/bookmarks/${id}/move`, {
         method: 'POST',
@@ -681,6 +783,12 @@ async function handleAction(action, id, dataset) {
         case 'delete-bookmark':
             await deleteBookmark(id);
             break;
+        case 'cut-bookmark':
+            openBookmarkTransfer(id, 'cut');
+            break;
+        case 'copy-bookmark':
+            openBookmarkTransfer(id, 'copy');
+            break;
         case 'move-bookmark':
             await moveBookmark(id, dataset.direction);
             break;
@@ -723,6 +831,32 @@ document.addEventListener('click', (event) => {
     handleAction(action, Number(id), { direction, group: button.dataset.group }).catch((error) => {
         toast(error.message || '操作失败', 'error');
     });
+});
+
+$('#transfer-cancel').addEventListener('click', closeBookmarkTransfer);
+
+$('#transfer-confirm').addEventListener('click', async () => {
+    const button = $('#transfer-confirm');
+    if (!state.pendingTransfer || button.disabled) return;
+    const categoryId = Number($('#transfer-category').value);
+    button.disabled = true;
+    try {
+        await transferBookmark(state.pendingTransfer.mode, categoryId);
+    } catch (error) {
+        toast(error.message || '操作失败', 'error');
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$('#bookmark-transfer-modal').addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closeBookmarkTransfer();
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('#bookmark-transfer-modal').hidden) {
+        closeBookmarkTransfer();
+    }
 });
 
 document.addEventListener('focusout', (event) => {
