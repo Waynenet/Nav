@@ -47,7 +47,7 @@ function shouldCheck(row, cutoff) {
   return !row.last_checked_at || row.last_checked_at <= cutoff;
 }
 
-export async function runDueBookmarkChecks(db, { force = false } = {}) {
+export async function runDueBookmarkChecks(db, { categoryId = null, force = false } = {}) {
   if (globalThis.__wayneNavBookmarkCheckRunning) {
     return { skipped: true };
   }
@@ -58,17 +58,15 @@ export async function runDueBookmarkChecks(db, { force = false } = {}) {
 
   try {
     const cutoff = new Date(Date.now() - BOOKMARK_CHECK_INTERVAL_MS).toISOString();
-    const dueResult = force
-      ? await db.prepare(
-          `SELECT id, url, failure_streak FROM bookmarks
-           ORDER BY COALESCE(last_checked_at, ''), id LIMIT ?`
-        ).bind(BOOKMARK_CHECK_LIMIT).all()
-      : await db.prepare(`
-          SELECT id, url, failure_streak FROM bookmarks
-          WHERE last_checked_at IS NULL OR last_checked_at <= ?
-          ORDER BY last_checked_at IS NULL DESC, last_checked_at, id
-          LIMIT ?
-        `).bind(cutoff, BOOKMARK_CHECK_LIMIT).all();
+    const categoryFilter = categoryId === null ? '' : ' WHERE category_id = ?';
+    const dueFilter = force ? '' : (categoryId === null ? ' WHERE last_checked_at IS NULL OR last_checked_at <= ?' : ' AND (last_checked_at IS NULL OR last_checked_at <= ?)');
+    const orderAndLimit = categoryId === null ? ' ORDER BY last_checked_at IS NULL DESC, last_checked_at, id LIMIT ?' : ' ORDER BY id';
+    const query = `SELECT id, url, failure_streak FROM bookmarks${categoryFilter}${dueFilter}${orderAndLimit}`;
+    const bindings = [];
+    if (categoryId !== null) bindings.push(categoryId);
+    if (!force) bindings.push(cutoff);
+    if (categoryId === null) bindings.push(BOOKMARK_CHECK_LIMIT);
+    const dueResult = await db.prepare(query).bind(...bindings).all();
     const bookmarks = (dueResult.results || []).filter((row) => shouldCheck(row, cutoff) || force);
 
     for (let index = 0; index < bookmarks.length; index += BOOKMARK_CHECK_BATCH_SIZE) {

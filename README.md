@@ -142,7 +142,7 @@ npm run dev
 
 - 在 Cloudflare Pages 环境变量/Secret 中配置 `ADMIN_TOKEN`
 - 访问 `/admin.html`，登录后从左侧选择顶层分类，并在右侧管理子分类、书签、搜索配置及排序
-- 书签列表可点击「检测可达性」手动执行一批到期检查；修改书签 URL 后会重置旧检测结果
+- 书签列表可点击「检测本分类书签」强制检测当前分类的全部书签；修改书签 URL 后会重置旧检测结果
 - 书签行支持剪切或复制到其他分类，目标分类可在弹窗中选择
 - 可选：用 Cloudflare Access 对 `/admin.html` 和 `/api/admin/*` 增加前置保护
 
@@ -153,7 +153,7 @@ npm run dev
 - `npm run db:export [-- --remote]`：从 D1 导出并覆盖本地 `js/data.json`
 - 同步方向明确：`db:sync` 会覆盖 D1 当前在线修改，`db:export` 会覆盖本地文件
 - `.github/workflows/sync-d1.yml` 提供手动触发的 CI 同步，会先执行建表迁移并在空库时播种，再全量同步 `js/data.json`；需配置 Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_D1_DATABASE_ID`
-- `.github/workflows/check-bookmarks.yml` 每日调用 `POST /api/bookmark-check`，单次最多检查 40 个书签，最多连续处理 12 批
+- `.github/workflows/check-bookmarks.yml` 每日调用不带分类参数的 `POST /api/bookmark-check`，单次最多检查 40 个全局到期书签，最多连续处理 12 批；管理后台传入 `categoryId` 时只检测当前分类
 - D1 命令按数据库名 `nav` 执行；方式二（GitHub Actions）部署时 `wrangler.toml` 保持占位符，由 `CLOUDFLARE_D1_DATABASE_ID` 临时注入；方式一（Dashboard Git 集成）必须把真实 `database_id` 填入 `wrangler.toml`
 
 ## 关于天气

@@ -457,7 +457,7 @@ function renderDetail() {
         </div>`;
 
     const bookmarksHtml = (!isSearch && !isAbout && children.length === 0)
-        ? bookmarksEditorHtml(bookmarks)
+        ? bookmarksEditorHtml(bookmarks, category.id)
         : '';
     const searchHtml = isSearch ? searchEditorHtml(groups) : '';
     const aboutHtml = isAbout
@@ -492,7 +492,7 @@ function renderDetail() {
     renderIconPicker();
 }
 
-function bookmarksEditorHtml(bookmarks) {
+function bookmarksEditorHtml(bookmarks, categoryId) {
     const items = bookmarks.map((bookmark) => {
         const statusClass = bookmark.check_status === 'ok'
             ? ' check-ok'
@@ -529,7 +529,7 @@ function bookmarksEditorHtml(bookmarks) {
         <div class="list-panel">
             <div class="list-head">
                 <h3>书签 (${bookmarks.length})</h3>
-                <button class="btn small" data-action="check-bookmarks" type="button"><i class="ti ti-access-point"></i> 检测可达性</button>
+                <button class="btn small" data-action="check-bookmarks" data-category-id="${categoryId}" type="button"><i class="ti ti-access-point"></i> 检测本分类书签</button>
             </div>
             ${items || '<p class="muted">暂无书签</p>'}
             ${addForm}
@@ -750,13 +750,17 @@ async function checkBookmarks() {
     button.disabled = true;
     button.innerHTML = '<i class="ti ti-loader-2"></i> 检测中';
     try {
-        const result = await api('api/bookmark-check', { method: 'POST' });
+        const categoryId = Number(button.dataset.categoryId);
+        const result = await api('api/bookmark-check', {
+            method: 'POST',
+            body: JSON.stringify({ categoryId })
+        });
         if (result.skipped) {
             toast('已有检测任务在进行中');
         } else if (result.checked) {
             toast(`检测完成：${result.accessible} 个可访问，${result.failed} 个失败`);
         } else {
-            toast('暂无需要检测的书签');
+            toast('本分类暂无书签');
         }
         await reload();
     } finally {
