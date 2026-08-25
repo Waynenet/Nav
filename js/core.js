@@ -201,10 +201,11 @@ function loadPageData() {
                     return `
                         <div class="col-6 col-sm-6 col-md-4 col-lg-3 col-xl-2w col-xxl-2">
                             <div class="w-widget box2 glass-effect bcorder" data-url="${escapeHtml(item.url)}" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-custom-class="bookmark-status-tooltip" title="${escapeHtml(tooltipText)}">
+                                <span class="bookmark-status-dot ${statusClass}" aria-label="${escapeHtml(bookmarkStatusText(item).split('\n')[0])}"></span>
                                 <div class="w-comment-entry">
                                     <a><img data-src="${faviconUrl}" class="lozad img-circle" onerror="this.onerror=null;this.src='images/browser.svg';"></a>
                                     <div class="w-comment">
-                                        <a class="overflowClip_1"><strong class="${statusClass}">${item.title}</strong></a>
+                                        <a class="overflowClip_1"><strong>${item.title}</strong></a>
                                         <p class="overflowClip_2">${item.description}</p>
                                     </div>
                                 </div>

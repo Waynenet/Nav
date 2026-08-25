@@ -832,20 +832,36 @@ footer.main-footer.fixed {
   font-size: 0.75rem;
 }
 
-.w-widget .bookmark-status-ok {
-  color: #15803d !important;
+.bookmark-status-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid rgba(255, 255, 255, .85);
+  border-radius: 50%;
+  background: #9ca3af;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, .12);
 }
 
-.w-widget .bookmark-status-error {
-  color: #dc2626 !important;
+.bookmark-status-dot.bookmark-status-ok {
+  background: #16a34a;
 }
 
-.night .w-widget .bookmark-status-ok {
-  color: #4ade80 !important;
+.bookmark-status-dot.bookmark-status-error {
+  background: #dc2626;
 }
 
-.night .w-widget .bookmark-status-error {
-  color: #f87171 !important;
+.night .bookmark-status-dot {
+  border-color: rgba(15, 23, 42, .7);
+}
+
+.night .bookmark-status-dot.bookmark-status-ok {
+  background: #4ade80;
+}
+
+.night .bookmark-status-dot.bookmark-status-error {
+  background: #f87171;
 }
 
 .bookmark-status-tooltip .tooltip-inner {
