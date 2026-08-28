@@ -25,6 +25,7 @@ jobs:
       - name: 分批检测书签
         run: |
           set -euo pipefail
+          SITE_URL="${SITE_URL%/}"
           for batch in $(seq 1 12); do
             echo "开始第 ${batch} 批检测..."
             response=$(curl --fail-with-body --silent --show-error --max-time 180 \
