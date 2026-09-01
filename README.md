@@ -19,7 +19,7 @@
 ✅ 随机背景   
 ✅ 快捷搜索      
 ✅ 数据管理          
-✅ 书签可达性检测
+✅ 书签检测        
 ✅ 实时天气          
 ✅ 动态时间                  
 ✅ 日月轮转     
@@ -165,7 +165,6 @@ npm run dev
 - Cloudflare：在 Pages Secret 中配置 `AMAP_KEY`，或在 GitHub Secret 中配置后由 `deploy.yml` 自动同步
 - 直接打开 `index.html` 或使用普通静态服务器时没有 `/api/weather`，天气会显示加载失败；请用 `npm run dev` 本地验证或部署到 Cloudflare Pages
 - 请前往 [高德开放平台](https://lbs.amap.com/) 创建一个 Web 服务类型的 Key，每月有 5000 次的免费额度
-- 如果旧 Key 已出现在公开 Git 历史中，GitHub Secret 无法抹除历史泄露，请先到高德控制台删除/重置旧 Key，再配置新 Key
 
 ## 特别鸣谢
 
