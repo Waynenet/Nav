@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/github/v/release/Waynenet/Nav?color=00aaff&logo=github)](https://github.com/Waynenet/Nav/releases/latest)
 [![License](https://img.shields.io/github/license/Waynenet/Nav?color=orange&logo=gnu)](LICENSE)
 
-一个纯静态导航网站，精挑细选优质书签，无任何广告行为。
+一个部署在Cloudflare的导航网站，精挑细选优质书签，无任何广告行为。
 
 ## Demo
 
