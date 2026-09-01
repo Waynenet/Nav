@@ -1,4 +1,4 @@
-﻿![Nav](https://socialify.git.ci/Waynenet/Nav/image?description=1&descriptionEditable=一个部署在Cloudflare的导航网站，精挑细选优质书签，无任何广告行为。&font=Inter&forks=1&issues=1&language=1&owner=1&pattern=Circuit Board&pulls=1&stargazers=1&theme=Auto)
+﻿![Nav](https://socialify.git.ci/Waynenet/Nav/image?description=1&descriptionEditable=一个部署在Cloudflare的导航网站，精挑细选优质书签，无任何广告行为。&font=Inter&forks=1&issues=1&language=1&owner=1&pattern=Circuit%20Board&pulls=1&stargazers=1&theme=Auto)
 
 <p>
 <strong><h1>WayneのNav</h1></strong>
